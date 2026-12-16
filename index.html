@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bebida Oculta 🍻</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#14111f;color:#f4f1ff;font:17px/1.45 system-ui,sans-serif}
+main{max-width:440px;margin:0 auto;padding:24px 18px 60px}
+h1{font-size:30px;margin:0 0 4px}h2{font-size:20px;margin:24px 0 8px}
+p{color:#b9b2d4;margin:6px 0 14px}
+input,textarea,button{width:100%;font:inherit;border-radius:14px;padding:14px;margin:6px 0;border:1px solid #3a3357;background:#211c33;color:inherit}
+button{background:#ffb627;color:#1c1400;border:0;font-weight:700;cursor:pointer}
+button.alt{background:#2c2646;color:#f4f1ff}
+.card{background:#211c33;border-radius:18px;padding:18px;margin-top:14px}
+.big{font-size:32px;font-weight:800;color:#ffb627;overflow-wrap:anywhere}
+li{margin:4px 0;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const app = document.getElementById('app');
+const params = new URLSearchParams(location.hash.slice(1));
+let db = params.get('db'), id = params.get('id');
+
+function el(tag, text, attrs = {}) {
+  const e = document.createElement(tag);
+  if (text) e.textContent = text;
+  Object.assign(e, attrs);
+  app.appendChild(e);
+  return e;
+}
+function screen(title, sub) { app.replaceChildren(); el('h1', title); if (sub) el('p', sub); }
+function button(text, fn, cls = '') {
+  const b = el('button', text, { className: cls });
+  b.onclick = async () => {
+    b.disabled = true;
+    try { await fn(b); } catch (e) { alert('Deu erro: ' + e.message); }
+    b.disabled = false;
+  };
+  return b;
+}
+async function api(path, method = 'GET', body) {
+  const r = await fetch(`${db}/sorteios/${id}${path}.json`, { method, body: body === undefined ? undefined : JSON.stringify(body) });
+  if (!r.ok) throw new Error('banco de dados recusou (' + r.status + '). Confira as regras do Firebase.');
+  return r.json();
+}
+async function hash(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+function random(n) { return crypto.getRandomValues(new Uint32Array(1))[0] % n; }
+// um ciclo único: ninguém tira a si mesmo
+function draw(n) {
+  const order = [...Array(n).keys()];
+  for (let i = n - 1; i > 0; i--) { const j = random(i + 1); [order[i], order[j]] = [order[j], order[i]]; }
+  const out = [];
+  order.forEach((p, k) => out[p] = order[(k + 1) % n]);
+  return out;
+}
+
+function create() {
+  screen('Bebida Oculta 🍻', 'Criar o sorteio (só o organizador faz isso).');
+  const url = el('input', '', { placeholder: 'Link do banco (https://...firebaseio.com)', value: localStorage.getItem('db') || '' });
+  const names = el('textarea', '', { rows: 8, placeholder: 'Um nome por linha' });
+  button('Sortear e criar grupo', async () => {
+    const list = names.value.split('\n').map(s => s.trim()).filter(Boolean);
+    const base = url.value.trim().replace(/\/+$/, '');
+    if (!/^https:\/\/[\w.-]+\.(firebaseio\.com|firebasedatabase\.app)$/.test(base)) return alert('Cole o link do Realtime Database.');
+    if (list.length < 3) return alert('Precisa de pelo menos 3 pessoas.');
+    if (new Set(list.map(s => s.toLowerCase())).size < list.length) return alert('Tem nome repetido.');
+    db = base;
+    id = [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join('');
+    const res = draw(list.length);
+    await api('', 'PUT', { people: list.map((nome, i) => ({ nome, tirou: btoa(String(res[i])) })) });
+    localStorage.setItem('db', db);
+    location.hash = new URLSearchParams({ db, id });
+    share();
+  });
+}
+
+function share() {
+  screen('Grupo criado ✅', 'Mande esse link no WhatsApp. Ninguém viu o sorteio ainda.');
+  const link = location.href;
+  el('input', '', { value: link, readOnly: true });
+  button('Mandar no WhatsApp', () => { location.href = 'https://wa.me/?text=' + encodeURIComponent('🍻 Bebida Oculta! Entra aqui, escolhe seu nome e coloca sua lista:\n' + link); });
+  button('Entrar com meu nome', pick, 'alt');
+}
+
+async function pick() {
+  screen('Bebida Oculta 🍻', 'Carregando...');
+  const data = await api('');
+  if (!data) return screen('Sorteio não encontrado 😕', 'Peça o link de novo pro organizador.');
+  screen('Quem é você? 🍻', 'Toque no seu nome.');
+  data.people.forEach((p, i) => button(p.nome, () => login(i, p), 'alt'));
+}
+
+function login(i, p) {
+  screen('Oi, ' + p.nome, p.senha ? 'Digite sua senha de 4 números.' : 'Primeira vez: crie uma senha de 4 números e não esqueça.');
+  const pin = el('input', '', { type: 'password', inputMode: 'numeric', maxLength: 4, placeholder: '••••' });
+  button('Entrar', async () => {
+    if (!/^\d{4}$/.test(pin.value)) return alert('São 4 números.');
+    const h = await hash(id + i + pin.value);
+    const saved = await api(`/people/${i}/senha`);
+    if (saved && saved !== h) return alert('Senha errada.');
+    if (!saved) await api(`/people/${i}/senha`, 'PUT', h);
+    await home(i);
+  });
+  button('Voltar', pick, 'alt');
+}
+
+async function home(i) {
+  const { people } = await api('');
+  const me = people[i], other = people[Number(atob(me.tirou))];
+  screen('Oi, ' + me.nome);
+
+  el('h2', '📝 Sua lista de bebidas');
+  const box = el('textarea', '', { rows: 5, placeholder: 'Uma bebida por linha', value: (me.lista || []).join('\n') });
+  button('Salvar lista', async b => {
+    await api(`/people/${i}/lista`, 'PUT', box.value.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 15));
+    b.textContent = 'Salvo ✅';
+  });
+
+  el('h2', '🤫 Quem você tirou');
+  const card = el('div', '', { className: 'card' });
+  card.hidden = true;
+  const show = button('Mostrar (sem ninguém olhando)', async () => {
+    const list = await api(`/people/${Number(atob(me.tirou))}/lista`);
+    card.replaceChildren();
+    const add = (tag, text, cls = '') => { const e = document.createElement(tag); e.textContent = text; e.className = cls; card.appendChild(e); return e; };
+    add('div', other.nome, 'big');
+    if (list && list.length) { const ul = add('ul', ''); list.forEach(x => { const li = document.createElement('li'); li.textContent = x; ul.appendChild(li); }); }
+    else add('p', 'Ainda não colocou a lista. Volte depois.');
+    card.hidden = !card.hidden;
+    show.textContent = card.hidden ? 'Mostrar (sem ninguém olhando)' : 'Esconder';
+    app.appendChild(card);
+  });
+  el('p', 'Mínimo R$ 40, máximo R$ 150 (opcional). Bebida + acompanhamento.');
+}
+
+if (db && id) pick().catch(e => screen('Deu erro 😕', e.message)); else create();
+</script>
+</body>
+</html>
