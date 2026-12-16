@@ -63,7 +63,7 @@ function draw(n) {
 
 function create() {
   screen('Bebida Oculta 🍻', 'Criar o sorteio (só o organizador faz isso).');
-  const url = el('input', '', { placeholder: 'Link do banco (https://...firebaseio.com)', value: localStorage.getItem('db') || '' });
+  const url = el('input', '', { placeholder: 'Link do banco (https://...firebaseio.com)', value: localStorage.getItem('db') || 'https://bebida-oculta-default-rtdb.firebaseio.com' });
   const names = el('textarea', '', { rows: 8, placeholder: 'Um nome por linha' });
   button('Sortear e criar grupo', async () => {
     const list = names.value.split('\n').map(s => s.trim()).filter(Boolean);
