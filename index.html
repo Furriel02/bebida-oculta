@@ -3,19 +3,33 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#120c24">
+<meta property="og:title" content="Bebida Oculta 🍻">
+<meta property="og:description" content="Escolha seu nome e coloque sua lista.">
 <title>Bebida Oculta 🍻</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#14111f;color:#f4f1ff;font:17px/1.45 system-ui,sans-serif}
-main{max-width:440px;margin:0 auto;padding:24px 18px 60px}
-h1{font-size:30px;margin:0 0 4px}h2{font-size:20px;margin:24px 0 8px}
-p{color:#b9b2d4;margin:6px 0 14px}
-input,textarea,button{width:100%;font:inherit;border-radius:14px;padding:14px;margin:6px 0;border:1px solid #3a3357;background:#211c33;color:inherit}
-button{background:#ffb627;color:#1c1400;border:0;font-weight:700;cursor:pointer}
-button.alt{background:#2c2646;color:#f4f1ff}
-.card{background:#211c33;border-radius:18px;padding:18px;margin-top:14px}
-.big{font-size:32px;font-weight:800;color:#ffb627;overflow-wrap:anywhere}
-li{margin:4px 0;overflow-wrap:anywhere}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:#120c24}
+body{margin:0;min-height:100dvh;color:#fff7ec;font:17px/1.45 system-ui,-apple-system,sans-serif;background:radial-gradient(120% 60% at 0% 0%,#4b1d6b 0,transparent 70%),radial-gradient(100% 50% at 100% 20%,#7a2452 0,transparent 70%)}
+main{max-width:440px;margin:0 auto;padding:max(32px,env(safe-area-inset-top)) 18px calc(48px + env(safe-area-inset-bottom));animation:in .35s ease}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+main::before{content:"🥂";display:grid;place-items:center;width:84px;height:84px;margin:0 auto 14px;font-size:44px;border-radius:28px;background:linear-gradient(145deg,#ffd166,#ff7b54);box-shadow:0 12px 32px #ff7b5466}
+h1{font-size:30px;line-height:1.15;margin:0 0 6px;text-align:center;letter-spacing:-.5px;overflow-wrap:anywhere}
+h2{font-size:18px;margin:28px 0 4px}
+p{color:#d3c4e8;margin:6px 0 18px;text-align:center}
+input,textarea,button{display:block;width:100%;font:inherit;border-radius:16px;padding:15px 16px;margin:10px 0;border:1px solid #ffffff24;background:#ffffff12;color:inherit}
+textarea{resize:vertical}
+input:focus,textarea:focus{outline:2px solid #ffb627;border-color:transparent}
+input[type=password]{text-align:center;font-size:30px;letter-spacing:14px}
+::placeholder{color:#a996c4}
+button{min-height:54px;border:0;font-weight:700;cursor:pointer;color:#2a1200;background:linear-gradient(100deg,#ffd166,#ff8c5a);box-shadow:0 8px 22px #ff8c5a40;transition:transform .12s}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.6}
+button.alt{color:#fff7ec;background:#ffffff14;border:1px solid #ffffff24;box-shadow:none}
+.card{margin-top:14px;padding:24px 20px;border-radius:24px;text-align:center;background:linear-gradient(160deg,#ffffff24,#ffffff0d);border:1px solid #ffd16666;animation:in .35s ease}
+.big{font-size:36px;font-weight:800;color:#ffd166;overflow-wrap:anywhere}
+ul{list-style:none;padding:0;margin:14px 0 0}
+li{margin:8px 0;padding:10px 14px;border-radius:12px;background:#ffffff14;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -62,7 +76,7 @@ function draw(n) {
 }
 
 function create() {
-  screen('Bebida Oculta 🍻', 'Criar o sorteio (só o organizador faz isso).');
+  screen('Bebida Oculta', 'Criar o sorteio (só o organizador faz isso).');
   const url = el('input', '', { placeholder: 'Link do banco (https://...firebaseio.com)', value: localStorage.getItem('db') || 'https://bebida-oculta-default-rtdb.firebaseio.com' });
   const names = el('textarea', '', { rows: 8, placeholder: 'Um nome por linha' });
   button('Sortear e criar grupo', async () => {
@@ -90,10 +104,10 @@ function share() {
 }
 
 async function pick() {
-  screen('Bebida Oculta 🍻', 'Carregando...');
+  screen('Bebida Oculta', 'Carregando...');
   const data = await api('');
   if (!data) return screen('Sorteio não encontrado 😕', 'Peça o link de novo pro organizador.');
-  screen('Quem é você? 🍻', 'Toque no seu nome.');
+  screen('Quem é você?', 'Toque no seu nome.');
   data.people.forEach((p, i) => button(p.nome, () => login(i, p), 'alt'));
 }
 
@@ -135,7 +149,7 @@ async function home(i) {
     else add('p', 'Ainda não colocou a lista. Volte depois.');
     card.hidden = !card.hidden;
     show.textContent = card.hidden ? 'Mostrar (sem ninguém olhando)' : 'Esconder';
-    app.appendChild(card);
+    show.after(card);
   });
   el('p', 'Mínimo R$ 40, máximo R$ 150 (opcional). Bebida + acompanhamento.');
 }
