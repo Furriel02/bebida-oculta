@@ -34,6 +34,8 @@ button{font:21px 'Lilita One',sans-serif;background:#ffc933;box-shadow:0 5px 0 #
 button:active{transform:translateY(4px);box-shadow:0 1px 0 #1c120d}
 button.alt{background:#fff}
 details{font-size:14px;margin:8px 0}
+.galera details{font-size:16px;background:#fff;border:3px solid #1c120d;border-radius:14px;padding:10px 14px;margin:8px 0}
+.galera summary{cursor:pointer}
 .nomes{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
 .nomes button{overflow-wrap:anywhere;padding:12px 6px}
 .nomes span{display:grid;place-items:center;width:52px;height:52px;margin:0 auto 6px;border-radius:50%;border:3px solid #1c120d;color:#fff;font-size:26px}
@@ -199,6 +201,23 @@ async function home(i) {
     show.textContent = card.hidden ? 'Mostrar (sem ninguém olhando)' : 'Esconder';
     show.after(card);
   });
+
+  el('h2', '👥 Lista da galera');
+  const galera = el('div', '', { className: 'galera' });
+  const load = async b => {
+    const r = (await api('')).people;
+    galera.replaceChildren();
+    r.forEach((p, k) => {
+      const d = document.createElement('details'), sm = document.createElement('summary');
+      const n = (p.lista || []).length;
+      sm.textContent = p.nome + (k === i ? ' (você)' : '') + ' · ' + (n ? n + ' bebida' + (n > 1 ? 's' : '') : 'ainda sem lista');
+      d.appendChild(sm);
+      if (n) { const ul = document.createElement('ul'); p.lista.forEach(x => { const li = document.createElement('li'); li.textContent = x; ul.appendChild(li); }); d.appendChild(ul); }
+      galera.appendChild(d);
+    });
+  };
+  await load();
+  button('Atualizar lista da galera', load, 'alt');
   }
 
 if (db && id) pick().catch(e => screen('Deu erro 😕', e.message)); else create();
